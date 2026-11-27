@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ponto</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>
+:root{color-scheme:light;--win:#fff;--bar:#f4f6f7;--ink:#15232b;--mute:#62727c;--line:#e3e8eb;--accent:#0d5c63;--accent-dark:#09474d;--soft:#e7f1f1}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI Variable","Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bar)}
+button,select{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+.window{width:100%;max-width:480px;height:100vh;height:100dvh;margin:0 auto;background:var(--win);display:flex;flex-direction:column}
+nav{flex:none;display:flex;gap:28px;padding:0 28px;background:var(--bar);border-bottom:1px solid var(--line)}
+nav button{background:none;border:0;border-bottom:2px solid transparent;padding:8px 0 10px;font-size:14px;color:var(--mute)}
+nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+main{flex:1;overflow-y:auto;padding:0 28px 28px}
+.clock{text-align:center;padding:36px 0 24px}
+.time{font-size:68px;font-weight:300;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.time small{font-size:24px;color:var(--mute);margin-left:4px;letter-spacing:0}
+.date{margin-top:10px;color:var(--mute);font-size:15px}
+.punch{width:100%;height:58px;border:0;border-radius:6px;background:var(--accent);color:#fff;font-size:17px;font-weight:600}
+.punch:hover{background:var(--accent-dark)}
+.punch:disabled{opacity:.7;cursor:wait}
+.status{min-height:20px;margin-top:8px;text-align:center;font-size:13px;color:var(--mute)}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:20px;padding-bottom:8px;border-bottom:1px solid var(--ink)}
+.head h2{font-size:14px;font-weight:600}
+.head span{font-size:13px;color:var(--mute);white-space:nowrap}
+ul{list-style:none}
+li{display:flex;align-items:center;gap:20px;padding:13px 0;border-bottom:1px solid var(--line)}
+li time{font-size:20px;font-variant-numeric:tabular-nums;min-width:56px}
+li a,li p{font-size:13px;color:var(--mute);text-decoration:none;margin-left:auto;text-align:right}
+li a:hover{color:var(--accent);text-decoration:underline}
+.empty{padding:28px 0;text-align:center;color:var(--mute);font-size:14px}
+.periods{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:20px}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.opt{height:38px;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:13px}
+.opt:hover{border-color:var(--accent)}
+.opt[aria-pressed=true]{background:var(--soft);border-color:var(--accent);color:var(--accent-dark);font-weight:600}
+.year{margin-top:12px;display:flex;align-items:center;gap:10px;font-size:14px}
+.year select{height:34px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.calendar{margin-top:16px;padding:12px;background:var(--bar);border-radius:6px}
+.cal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.cal-head strong{font-size:14px;font-weight:600}
+.cal-head button{width:32px;height:30px;border:0;background:none;border-radius:4px;font-size:20px;line-height:1}
+.cal-head button:hover{background:#e4e9eb}
+.cal-head button:disabled{opacity:.25;cursor:default}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.grid b{font-size:12px;font-weight:400;color:var(--mute);padding:4px 0}
+.grid button{position:relative;height:34px;border:0;border-radius:4px;background:none;font-size:13px}
+.grid button:hover{background:#fff}
+.grid button.has::after{content:"";position:absolute;left:50%;bottom:4px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--accent)}
+.grid button[aria-pressed=true]{background:var(--accent);color:#fff}
+.grid button[aria-pressed=true]::after{background:#fff}
+.grid button:disabled{color:#b3bdc3;cursor:default;background:none}
+.cal-foot{display:flex;justify-content:space-between;margin-top:8px;font-size:13px;color:var(--mute)}
+.cal-foot button{border:0;background:none;color:var(--accent);font-size:13px}
+@media (max-width:500px){
+ main{padding:0 18px 24px}
+ nav{padding:0 18px}
+ .time{font-size:56px}
+}
+</style>
+</head>
+<body>
+<div class="window">
+  <nav role="tablist">
+    <button role="tab" id="tabToday" aria-selected="true">Hoje</button>
+    <button role="tab" id="tabHistory" aria-selected="false">Histórico</button>
+  </nav>
+  <main>
+    <section id="today">
+      <div class="clock">
+        <div class="time"><span id="hm">00:00</span><small id="sec">00</small></div>
+        <p class="date" id="date"></p>
+      </div>
+      <button class="punch" id="punch" disabled>Bater Ponto</button>
+      <p class="status" id="status" role="status"></p>
+      <div class="head"><h2>Pontos de hoje</h2><span id="todayCount"></span></div>
+      <div id="todayList"></div>
+    </section>
+
+    <section id="history" hidden>
+      <div class="periods" id="periods">
+        <button class="opt" data-mode="yesterday">Ontem</button>
+        <button class="opt" data-mode="d7">7 dias</button>
+        <button class="opt" data-mode="d30">30 dias</button>
+        <button class="opt" data-mode="m3">3 meses</button>
+        <button class="opt" data-mode="m6">6 meses</button>
+        <button class="opt" data-mode="year">Anual</button>
+      </div>
+      <div class="pick" id="pick">
+        <button class="opt" data-mode="single">Escolher um dia</button>
+        <button class="opt" data-mode="multi">Selecionar dias</button>
+      </div>
+      <label class="year" id="yearBox" hidden>Ano <select id="year"></select></label>
+      <div class="calendar" id="calendar" hidden>
+        <div class="cal-head">
+          <button id="prev" aria-label="Mês anterior">‹</button>
+          <strong id="month"></strong>
+          <button id="next" aria-label="Próximo mês">›</button>
+        </div>
+        <div class="grid" id="grid"></div>
+        <div class="cal-foot"><span id="selInfo"></span><button id="clear">Limpar seleção</button></div>
+      </div>
+      <div id="results"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, "0");
+const key = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const fromKey = k => { const [y,m,d] = k.split("-").map(Number); return new Date(y, m-1, d); };
+const hhmm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const longDate = d => cap(d.toLocaleDateString("pt-BR", {weekday:"long", day:"numeric", month:"long"}));
+const midnight = () => { const d = new Date(); d.setHours(0,0,0,0); return d; };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+const monthsAgo = n => {
+  const t = midnight(), x = new Date(t.getFullYear(), t.getMonth()-n, 1);
+  x.setDate(Math.min(t.getDate(), new Date(x.getFullYear(), x.getMonth()+1, 0).getDate()));
+  return x;
+};
+
+let saved = [];
+
+function punchesOf(k) {
+  return saved.filter(p => key(new Date(p.at)) === k);
+}
+
+function row(p) {
+  const li = document.createElement("li");
+  const time = document.createElement("time");
+  time.dateTime = p.at;
+  time.textContent = hhmm(new Date(p.at));
+  li.append(time);
+  let info;
+  if (p.lat != null) {
+    info = document.createElement("a");
+    info.href = `https://www.google.com/maps?q=${p.lat},${p.lon}`;
+    info.target = "_blank"; info.rel = "noopener";
+    info.textContent = `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`;
+    info.title = "Abrir no mapa";
+  } else {
+    info = document.createElement("p");
+    info.textContent = "Localização indisponível";
+  }
+  li.append(info);
+  return li;
+}
+
+const plural = (n, s, p) => `${n} ${n === 1 ? s : p}`;
+function empty(text) { const p = document.createElement("p"); p.className = "empty"; p.textContent = text; return p; }
+function list(items) { const ul = document.createElement("ul"); ul.append(...items.map(row)); return ul; }
+
+function renderToday() {
+  const items = punchesOf(key(new Date()));
+  $("todayCount").textContent = plural(items.length, "registro", "registros");
+  $("todayList").replaceChildren(items.length ? list(items) : empty("Nenhum ponto batido hoje."));
+}
+
+let lastDay = "";
+function tick() {
+  const n = new Date();
+  $("hm").textContent = hhmm(n);
+  $("sec").textContent = pad(n.getSeconds());
+  if (key(n) !== lastDay) { lastDay = key(n); $("date").textContent = longDate(n); renderToday(); }
+}
+
+$("punch").onclick = async () => {
+  const btn = $("punch"), now = new Date();
+  btn.disabled = true;
+  btn.textContent = "Obtendo localização…";
+  $("status").textContent = "";
+  const c = await window.ponto.location().catch(() => null);
+  const punch = { at: now.toISOString(), lat: c ? c.latitude : null, lon: c ? c.longitude : null };
+  try {
+    saved = await window.ponto.add(punch);
+    $("status").textContent = c ? `Ponto batido às ${hhmm(now)}.`
+      : `Ponto batido às ${hhmm(now)} sem localização. Ative a localização no Windows.`;
+  } catch (e) {
+    $("status").textContent = `Não foi possível salvar o ponto das ${hhmm(now)}. Anote o horário.`;
+  }
+  btn.disabled = false;
+  btn.textContent = "Bater Ponto";
+  renderToday();
+};
+
+/* Histórico */
+let mode = "yesterday", singleDay = null;
+const multiDays = new Set();
+let view = new Date(midnight().getFullYear(), midnight().getMonth(), 1);
+const thisYear = new Date().getFullYear();
+for (let y = thisYear; y >= thisYear - 2; y--) $("year").add(new Option(y, y));
+
+function range(start, end) {
+  const out = [];
+  for (let d = end; d >= start; d = addDays(d, -1)) out.push(key(d));
+  return out;
+}
+
+function selectedKeys() {
+  const t = midnight();
+  switch (mode) {
+    case "yesterday": return range(addDays(t,-1), addDays(t,-1));
+    case "d7": return range(addDays(t,-6), t);
+    case "d30": return range(addDays(t,-29), t);
+    case "m3": return range(monthsAgo(3), t);
+    case "m6": return range(monthsAgo(6), t);
+    case "year": {
+      const y = Number($("year").value), end = new Date(y,11,31);
+      return range(new Date(y,0,1), end > t ? t : end);
+    }
+    case "single": return singleDay ? [singleDay] : [];
+    case "multi": return [...multiDays].sort().reverse();
+  }
+}
+
+function renderCalendar() {
+  const y = view.getFullYear(), m = view.getMonth(), todayKey = key(new Date());
+  $("month").textContent = cap(view.toLocaleDateString("pt-BR", {month:"long", year:"numeric"}));
+  $("next").disabled = new Date(y, m+1, 1) > midnight();
+  const cells = ["D","S","T","Q","Q","S","S"].map(t => { const b = document.createElement("b"); b.textContent = t; return b; });
+  for (let i = 0; i < new Date(y,m,1).getDay(); i++) cells.push(document.createElement("span"));
+  for (let d = 1; d <= new Date(y,m+1,0).getDate(); d++) {
+    const k = key(new Date(y,m,d)), b = document.createElement("button");
+    b.textContent = d;
+    b.disabled = k > todayKey;
+    if (punchesOf(k).length) b.className = "has";
+    b.setAttribute("aria-pressed", mode === "single" ? singleDay === k : multiDays.has(k));
+    b.onclick = () => {
+      if (mode === "single") singleDay = k;
+      else multiDays.has(k) ? multiDays.delete(k) : multiDays.add(k);
+      renderHistory();
+    };
+    cells.push(b);
+  }
+  $("grid").replaceChildren(...cells);
+  $("clear").hidden = mode !== "multi" || !multiDays.size;
+  $("selInfo").textContent = mode === "multi"
+    ? plural(multiDays.size, "dia selecionado", "dias selecionados") : "";
+}
+
+function renderHistory() {
+  document.querySelectorAll(".opt").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === mode));
+  const picking = mode === "single" || mode === "multi";
+  $("calendar").hidden = !picking;
+  $("yearBox").hidden = mode !== "year";
+  if (picking) renderCalendar();
+
+  const keys = selectedKeys();
+  if (!keys.length) {
+    $("results").replaceChildren(empty(mode === "single"
+      ? "Escolha um dia no calendário." : "Toque nos dias que deseja ver."));
+    return;
+  }
+  const nodes = [];
+  for (const k of keys) {
+    const items = punchesOf(k);
+    if (!items.length && !picking && mode !== "yesterday") continue;
+    const head = document.createElement("div"); head.className = "head";
+    const h = document.createElement("h2");
+    const d = fromKey(k);
+    h.textContent = longDate(d) + (d.getFullYear() !== thisYear ? ` de ${d.getFullYear()}` : "");
+    const c = document.createElement("span");
+    c.textContent = plural(items.length, "registro", "registros");
+    head.append(h, c);
+    nodes.push(head, items.length ? list(items) : empty("Nenhum ponto neste dia."));
+  }
+  $("results").replaceChildren(...(nodes.length ? nodes : [empty("Nenhum ponto neste período.")]));
+}
+
+document.querySelectorAll(".opt").forEach(b => b.onclick = () => { mode = b.dataset.mode; renderHistory(); });
+$("year").onchange = renderHistory;
+$("prev").onclick = () => { view = new Date(view.getFullYear(), view.getMonth()-1, 1); renderCalendar(); };
+$("next").onclick = () => { view = new Date(view.getFullYear(), view.getMonth()+1, 1); renderCalendar(); };
+$("clear").onclick = () => { multiDays.clear(); renderHistory(); };
+
+function showTab(history) {
+  $("today").hidden = history;
+  $("history").hidden = !history;
+  $("tabToday").setAttribute("aria-selected", !history);
+  $("tabHistory").setAttribute("aria-selected", history);
+  history ? renderHistory() : renderToday();
+}
+$("tabToday").onclick = () => showTab(false);
+$("tabHistory").onclick = () => showTab(true);
+
+tick();
+setInterval(tick, 1000);
+
+window.ponto.load().then(list => {
+  saved = list;
+  $("punch").disabled = false;
+  renderToday();
+  if (!$("history").hidden) renderHistory();
+}).catch(() => {
+  $("status").textContent = "Não foi possível ler os pontos salvos.";
+});
+</script>
+</body>
+</html>

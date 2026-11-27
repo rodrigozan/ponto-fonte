@@ -1,0 +1,36 @@
+{
+  "name": "ponto",
+  "version": "1.0.0",
+  "main": "main.js",
+  "private": true,
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "description": "Registro de ponto",
+  "author": "Phanter AI",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable --x64"
+  },
+  "build": {
+    "appId": "com.phanterai.ponto",
+    "productName": "Ponto",
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "icon.png"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        "portable"
+      ]
+    },
+    "portable": {
+      "artifactName": "Ponto.exe"
+    },
+    "compression": "maximum"
+  }
+}
