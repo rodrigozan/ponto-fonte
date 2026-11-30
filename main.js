@@ -2,8 +2,15 @@ const { app, BrowserWindow, ipcMain, shell, Menu } = require("electron");
 const { execFile } = require("child_process");
 const fs = require("fs");
 const path = require("path");
+const { randomUUID } = require("crypto");
 
 const dataFile = () => path.join(app.getPath("userData"), "pontos.json");
+
+function savePunches(list) {
+  const tmp = dataFile() + ".tmp";
+  fs.writeFileSync(tmp, JSON.stringify(list, null, 2), "utf8");
+  fs.renameSync(tmp, dataFile());
+}
 
 function loadPunches() {
   let text;
@@ -11,15 +18,42 @@ function loadPunches() {
   catch (e) { if (e.code === "ENOENT") return []; throw e; }
   const list = JSON.parse(text);
   if (!Array.isArray(list)) throw new Error("Arquivo de pontos inválido");
+  let changed = false;
+  for (const p of list) if (!p.id) { p.id = randomUUID(); changed = true; }
+  if (changed) savePunches(list);
   return list;
+}
+
+function checkAt(at) {
+  const t = typeof at === "string" ? Date.parse(at) : NaN;
+  if (Number.isNaN(t)) throw new Error("Horário inválido");
+  if (t > Date.now() + 60000) throw new Error("Horário no futuro");
+  return new Date(t).toISOString();
 }
 
 function addPunch(punch) {
   const list = loadPunches();
-  list.push(punch);
-  const tmp = dataFile() + ".tmp";
-  fs.writeFileSync(tmp, JSON.stringify(list, null, 2), "utf8");
-  fs.renameSync(tmp, dataFile());
+  list.push({ id: randomUUID(), at: checkAt(punch.at), lat: punch.lat ?? null, lon: punch.lon ?? null });
+  savePunches(list);
+  return list;
+}
+
+function insertPunch(at) {
+  const list = loadPunches();
+  list.push({ id: randomUUID(), at: checkAt(at), lat: null, lon: null, manual: true });
+  savePunches(list);
+  return list;
+}
+
+function updatePunch(id, at) {
+  const list = loadPunches();
+  const p = list.find(x => x.id === id);
+  if (!p) throw new Error("Ponto não encontrado");
+  const next = checkAt(at);
+  if (!p.manual && !p.editedFrom) p.editedFrom = p.at;
+  if (!p.manual) p.edited = true;
+  p.at = next;
+  savePunches(list);
   return list;
 }
 
@@ -71,6 +105,8 @@ if (!app.requestSingleInstanceLock()) {
     Menu.setApplicationMenu(null);
     ipcMain.handle("punches:load", () => loadPunches());
     ipcMain.handle("punches:add", (_e, punch) => addPunch(punch));
+    ipcMain.handle("punches:insert", (_e, at) => insertPunch(at));
+    ipcMain.handle("punches:update", (_e, id, at) => updatePunch(id, at));
     ipcMain.handle("location:get", () => getLocation());
     createWindow();
   });

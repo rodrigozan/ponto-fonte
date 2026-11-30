@@ -1,0 +1,149 @@
+# ---------------------------------------------------------------------------
+# Dependências
+# ---------------------------------------------------------------------------
+node_modules/
+.pnp
+.pnp.js
+.pnp.cjs
+.yarn/cache
+.yarn/unplugged
+.yarn/build-state.yml
+.yarn/install-state.gz
+
+# ---------------------------------------------------------------------------
+# Saída de build (electron-builder)
+# ---------------------------------------------------------------------------
+dist/
+out/
+release/
+*.exe
+*.msi
+*.msix
+*.appx
+*.AppImage
+*.dmg
+*.pkg
+*.deb
+*.rpm
+*.snap
+*.blockmap
+*.zip
+*.7z
+*.tar.gz
+latest.yml
+latest-mac.yml
+latest-linux.yml
+builder-debug.yml
+builder-effective-config.yaml
+
+# ---------------------------------------------------------------------------
+# Cache do electron / electron-builder
+# ---------------------------------------------------------------------------
+.electron/
+.electron-builder/
+app-builder-bin/
+electron-builder.env
+.node-gyp/
+.gyp/
+
+# ---------------------------------------------------------------------------
+# Logs
+# ---------------------------------------------------------------------------
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+.npm/
+.yarn-integrity
+
+# ---------------------------------------------------------------------------
+# Variáveis de ambiente e segredos
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.cer
+*.crt
+*.mobileprovision
+secrets.json
+credentials.json
+
+# ---------------------------------------------------------------------------
+# Caches e temporários
+# ---------------------------------------------------------------------------
+.cache/
+.temp/
+.tmp/
+tmp/
+temp/
+*.tmp
+*.temp
+*.bak
+*.orig
+*.rej
+*.swp
+*.swo
+*~
+.eslintcache
+.stylelintcache
+.parcel-cache
+.tsbuildinfo
+coverage/
+.nyc_output/
+
+# ---------------------------------------------------------------------------
+# Sistema operacional
+# ---------------------------------------------------------------------------
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+desktop.ini
+
+# ---------------------------------------------------------------------------
+# Editores / IDEs
+# ---------------------------------------------------------------------------
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/tasks.json
+.idea/
+*.iml
+*.ipr
+*.iws
+.fleet/
+*.sublime-workspace
+*.sublime-project
+*.code-workspace
+.history/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# ---------------------------------------------------------------------------
+# Ferramentas de IA
+# ---------------------------------------------------------------------------
+.cursor/
+.aider*
+.claude/
+AGENTS.md.local
+
+# ---------------------------------------------------------------------------
+# Observação: build/ é versionado de propósito (contém build/icon.ico,
+# usado pelo electron-builder). Não ignore essa pasta.
+# ---------------------------------------------------------------------------

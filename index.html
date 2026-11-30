@@ -33,6 +33,17 @@ li{display:flex;align-items:center;gap:20px;padding:13px 0;border-bottom:1px sol
 li time{font-size:20px;font-variant-numeric:tabular-nums;min-width:56px}
 li a,li p{font-size:13px;color:var(--mute);text-decoration:none;margin-left:auto;text-align:right}
 li a:hover{color:var(--accent);text-decoration:underline}
+li .tag{font-size:11px;color:var(--accent-dark);background:var(--soft);border-radius:4px;padding:2px 6px}
+li .edit{flex:none;border:0;background:none;color:var(--accent);font-size:13px;padding:4px 6px;border-radius:4px}
+li .edit:hover{background:var(--soft)}
+.head .add{border:0;background:none;color:var(--accent);font-size:13px;padding:0}
+.head .add:hover{text-decoration:underline}
+.editor{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
+.editor input{height:36px;padding:0 10px;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:16px;background:#fff}
+.editor button{height:36px;padding:0 14px;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:13px}
+.editor button.ok{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.editor button:disabled{opacity:.7;cursor:wait}
+.editor .err{flex-basis:100%;font-size:13px;color:#a12a2a}
 .empty{padding:28px 0;text-align:center;color:var(--mute);font-size:14px}
 .periods{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:20px}
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
@@ -78,7 +89,7 @@ li a:hover{color:var(--accent);text-decoration:underline}
       </div>
       <button class="punch" id="punch" disabled>Bater Ponto</button>
       <p class="status" id="status" role="status"></p>
-      <div class="head"><h2>Pontos de hoje</h2><span id="todayCount"></span></div>
+      <div class="head" id="todayHead"><h2>Pontos de hoje</h2><span id="todayCount"></span><button class="add" id="addToday">+ Adicionar</button></div>
       <div id="todayList"></div>
     </section>
 
@@ -129,7 +140,54 @@ const monthsAgo = n => {
 let saved = [];
 
 function punchesOf(k) {
-  return saved.filter(p => key(new Date(p.at)) === k);
+  return saved.filter(p => key(new Date(p.at)) === k).sort((a, b) => a.at.localeCompare(b.at));
+}
+
+function refresh() {
+  renderToday();
+  if (!$("history").hidden) renderHistory();
+}
+
+function editor(initial, onSave, onCancel) {
+  const form = document.createElement("form");
+  form.className = "editor";
+  const input = document.createElement("input");
+  input.type = "time"; input.required = true; input.value = initial;
+  input.setAttribute("aria-label", "Horário");
+  const ok = document.createElement("button");
+  ok.className = "ok"; ok.type = "submit"; ok.textContent = "Salvar";
+  const cancel = document.createElement("button");
+  cancel.type = "button"; cancel.textContent = "Cancelar"; cancel.onclick = onCancel;
+  const err = document.createElement("span");
+  err.className = "err"; err.setAttribute("role", "alert");
+  form.append(input, ok, cancel, err);
+  form.onsubmit = async e => {
+    e.preventDefault();
+    if (!input.value) { err.textContent = "Informe o horário."; return; }
+    ok.disabled = true; err.textContent = "";
+    const msg = await onSave(input.value);
+    if (msg) { err.textContent = msg; ok.disabled = false; }
+  };
+  setTimeout(() => input.focus(), 0);
+  return form;
+}
+
+function atOf(k, value) {
+  const [y, m, d] = k.split("-").map(Number), [h, mi] = value.split(":").map(Number);
+  return new Date(y, m - 1, d, h, mi);
+}
+
+async function persist(k, value, call) {
+  const at = atOf(k, value);
+  if (at > new Date()) return "O horário não pode estar no futuro.";
+  try { saved = await call(at.toISOString()); }
+  catch (e) { return "Não foi possível salvar o ponto."; }
+  refresh();
+}
+
+function openInsert(k, head) {
+  if (head.nextElementSibling?.classList.contains("editor")) return;
+  head.after(editor("", v => persist(k, v, at => window.ponto.insert(at)), refresh));
 }
 
 function row(p) {
@@ -138,6 +196,13 @@ function row(p) {
   time.dateTime = p.at;
   time.textContent = hhmm(new Date(p.at));
   li.append(time);
+  if (p.manual || p.edited) {
+    const tag = document.createElement("span");
+    tag.className = "tag";
+    tag.textContent = p.manual ? "Manual" : "Editado";
+    if (p.edited) tag.title = `Original: ${hhmm(new Date(p.editedFrom))}`;
+    li.append(tag);
+  }
   let info;
   if (p.lat != null) {
     info = document.createElement("a");
@@ -147,9 +212,17 @@ function row(p) {
     info.title = "Abrir no mapa";
   } else {
     info = document.createElement("p");
-    info.textContent = "Localização indisponível";
+    info.textContent = p.manual ? "Inserido manualmente" : "Localização indisponível";
   }
-  li.append(info);
+  const edit = document.createElement("button");
+  edit.className = "edit"; edit.textContent = "Editar";
+  edit.setAttribute("aria-label", `Editar ponto das ${hhmm(new Date(p.at))}`);
+  edit.onclick = () => {
+    const k = key(new Date(p.at));
+    li.replaceChildren(editor(hhmm(new Date(p.at)), v => persist(k, v, at => window.ponto.update(p.id, at)), refresh));
+    li.style.display = "block";
+  };
+  li.append(info, edit);
   return li;
 }
 
@@ -170,6 +243,8 @@ function tick() {
   $("sec").textContent = pad(n.getSeconds());
   if (key(n) !== lastDay) { lastDay = key(n); $("date").textContent = longDate(n); renderToday(); }
 }
+
+$("addToday").onclick = () => openInsert(key(new Date()), $("todayHead"));
 
 $("punch").onclick = async () => {
   const btn = $("punch"), now = new Date();
@@ -268,7 +343,10 @@ function renderHistory() {
     h.textContent = longDate(d) + (d.getFullYear() !== thisYear ? ` de ${d.getFullYear()}` : "");
     const c = document.createElement("span");
     c.textContent = plural(items.length, "registro", "registros");
-    head.append(h, c);
+    const add = document.createElement("button");
+    add.className = "add"; add.textContent = "+ Adicionar";
+    add.onclick = () => openInsert(k, head);
+    head.append(h, c, add);
     nodes.push(head, items.length ? list(items) : empty("Nenhum ponto neste dia."));
   }
   $("results").replaceChildren(...(nodes.length ? nodes : [empty("Nenhum ponto neste período.")]));
