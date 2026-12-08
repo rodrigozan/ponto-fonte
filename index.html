@@ -157,7 +157,7 @@ function editor(initial, onSave, onCancel) {
   const ok = document.createElement("button");
   ok.className = "ok"; ok.type = "submit"; ok.textContent = "Salvar";
   const cancel = document.createElement("button");
-  cancel.type = "button"; cancel.textContent = "Cancelar"; cancel.onclick = onCancel;
+  cancel.type = "button"; cancel.textContent = "Cancelar"; cancel.onclick = () => { onCancel(); form.remove(); };
   const err = document.createElement("span");
   err.className = "err"; err.setAttribute("role", "alert");
   form.append(input, ok, cancel, err);
@@ -167,6 +167,7 @@ function editor(initial, onSave, onCancel) {
     ok.disabled = true; err.textContent = "";
     const msg = await onSave(input.value);
     if (msg) { err.textContent = msg; ok.disabled = false; }
+    else form.remove();
   };
   setTimeout(() => input.focus(), 0);
   return form;
