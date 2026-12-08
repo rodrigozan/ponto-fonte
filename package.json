@@ -32,5 +32,8 @@
       "artifactName": "Ponto.exe"
     },
     "compression": "maximum"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0"
   }
 }
